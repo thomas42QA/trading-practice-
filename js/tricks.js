@@ -72,7 +72,7 @@ const Tr = {
     if (d % 2 === 0 && n % 2 === 0 && d > 10 && (d / 2) <= 12) return R('Eerst halveren', 'n / 2k = (n/2) / k', `${n} / ${d} = ${n / 2} / ${d / 2} = ${U.m(q)}`);
     if (Number.isInteger(q) && q >= 10) {
       const g = Math.round(q / 10) * 10, rest = n - d * g;
-      return R('In brokken delen', 'zoek een rond veelvoud van d, corrigeer de rest', `${d} × ${g} = ${d * g}, rest ${U.m(rest)} = ${d} × ${U.m(rest / d)} → ${g} ${rest >= 0 ? '+' : '−'} ${Math.abs(rest / d)} = ${q}`);
+      return R('In brokken delen', 'zoek een rond veelvoud van d, corrigeer de rest', `${d} × ${g} = ${d * g}, ${rest >= 0 ? 'rest' : 'dat is'} ${Math.abs(rest)} ${rest >= 0 ? '' : 'te veel '}= ${Math.abs(rest / d)} × ${d} → ${g} ${rest >= 0 ? '+' : '−'} ${Math.abs(rest / d)} = ${q}`);
     }
     return R('Tafel omdraaien', `? × ${d} = ${n}`, `${d} × ${U.m(q)} = ${n}`);
   },
