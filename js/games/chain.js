@@ -13,7 +13,7 @@ const Chain = {
       x = op === '+' ? x + v : op === '−' ? x - v : op === '×' ? x * v : op === '÷' ? x / v : x * x;
       steps.push(op === '²' ? 'kwadrateer' : `${op} ${v}`); trace.push(x);
     }
-    return { text: '', steps, stepMs: ms, answer: x, explain: trace.join(' → ') };
+    return { text: '', steps, stepMs: ms, answer: x, explain: trace.join(' → '), trick: 'Werkgeheugen: zeg de tussenstand stil mee', formula: 'onthoud alleen het lopende totaal, niet de stappen' };
   },
 };
 

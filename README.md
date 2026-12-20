@@ -7,17 +7,21 @@ Alle vragen worden willekeurig gegenereerd, dus je kunt onbeperkt oefenen. Geen 
 
 | Spel | Waarvoor | Variatie |
 |---|---|---|
-| 🧮 **80 in 8** | Optiver, Flow, Akuna, Maven, Da Vinci | 18 somtypes (o.a. decimalen, breuken ↔ decimaal, procentuele verandering, machten, wortels, vergelijkingen, bp/ticks), firma-presets, typen of meerkeuze |
-| 🔢 **Reeksen** | NumberLogic, All Options, Maven, Akuna | 35+ patronen met gehele getallen, **breuken**, decimalen en letters; vraagteken ook midden in de reeks |
-| 🎲 **Kansen & EV** | Beat the Odds, SIG, Citadel, Maven | 22 onderwerpen (poker/pot odds, Monty Hall, Bayes, uniform, variantie, Wald, wachttijden…), meerkeuze of zelf typen |
+| 🧮 **80 in 8** | Optiver, Flow, Akuna, Maven, Da Vinci | 19 somtypes (o.a. decimalen, breuken ↔ decimaal, procentuele verandering, machten, wortels, vergelijkingen, bp/ticks, handboek-trucs gemengd), firma-presets, typen of meerkeuze |
+| 🪄 **Trucdrill** | Alle firma's (leerplan: “20 sommen met één truc”) | 40 trucs uit hoofdstuk 4–6 van het handboek, per groep te kiezen: ×5/×9/×11/×25/×99/×125, (a+b)(a−b), rond 100, zelfde tiental, kwadraten op 5 en rond 50, delen door 5/25/125, decimalen wegschalen, ontbrekende operand, breukentabel, Newton-wortel, FOA, Rule of 72, logaritmen, negenproef, procenten-trucs, terugrekenen, herstel na verlies, bp en gokken bij strafpunten |
+| 🔢 **Reeksen** | NumberLogic, All Options, Maven, Akuna | 36+ patronen met gehele getallen, **breuken**, decimalen en letters (o.a. look-and-say); vraagteken ook midden in de reeks; uitleg noemt de stap uit het stappenplan en toont de verschillen |
+| 🎲 **Kansen & EV** | Beat the Odds, SIG, Citadel, Maven, Jane Street | 33 onderwerpen uit H8–H12: dobbelstenen, kaarten, combinatoriek (C(n,k), anagrammen, stars & bars, inclusie-exclusie), Bayes in odds-vorm, twee kinderen, Markov/wachttijden, gambler's ruin, optimal stopping en stopopties, odds en “1 tegen x”-bets, Kelly, poker (pot odds, regel van 2 en 4, bluf, MDF), gemengde strategieën, verdelingen, statistiek (SE, CI, t), meetkundige kans en brainteasers |
 | 📊 **Market making** | Optiver, IMC, Jane Street, SIG, Flow | 14 markten, tegenpartij met/zonder info of wisselend, meerdere quotes per ronde, spread-eis |
 | ⚖️ **Groter of kleiner** | Da Vinci Numerical Quiz | 14 vormen van uitdrukkingen, instelbaar hoe dicht ze bij elkaar liggen |
 | 🎯 **Dichtstbijzijnde antwoord** | Flow Traders | 16 soorten schattingen, normale of krappe opties |
-| 📐 **Opties** | Optiver, IMC, All Options, Da Vinci, Akuna | 17 onderwerpen: ATM-prijs, parity, breakevens, spreads, butterfly, synthetics, √T, delta-hedge, gamma/vega-P&L |
+| 📐 **Opties** | Optiver, IMC, All Options, Da Vinci, Akuna | 24 onderwerpen: ATM-prijs, parity en parity-arbitrage, breakevens (straddle, strangle, bull/bear spreads, butterfly, covered call), grenzen, synthetics, √T, Greeks-regels, delta-hedge, theta ↔ gamma, gamma/vega-P&L |
+| 📒 **Orderbook, PnL & ETF** | Optiver, IMC, Flow Traders, Jane Street | PnL en positie, gemiddelde prijs, market order door het boek, microprijs, spread in bp, edge, ETF-NAV en arbitrage, fair value met dobbelstenen, quote-logica (skew, flow), Fermi-ankers |
 | 🧠 **Rekenketting** | Zap-N, IMC NeurOlympics | Werkgeheugen: stappen verschijnen één voor één |
 | 🔀 **Gemengde toets** | Alles | Alle vraagtypes door elkaar |
 
 **Telefoon/iPad:** er verschijnt automatisch een schermtoetsenbord met cijfers, `/`, `−`, `.` en een grote **Enter**-knop (letters bij letterreeksen). Met de ⌨️-knop rechtsboven zet je hem op auto, altijd aan of uit.
+
+**Truc en formule bij elke vraag.** Na elk antwoord (goed of fout) zie je welke truc of formule je moest gebruiken, met de uitwerking. Kies bij elk spel onder *Na elke vraag* voor **leermodus**: dan pauzeert de site na elke vraag (de klok staat stil) tot je op Enter of *Volgende* drukt. In **toetsmodus** gaat het meteen door en staat de uitleg onder de volgende vraag. Op de resultatenpagina staan alle vragen met truc en uitwerking, en een lijst *Trucs om te herhalen* voor je foutenlogboek.
 
 Scores worden bewaard in je browser (localStorage) en staan onder **Statistieken**.
 
@@ -49,7 +53,8 @@ css/style.css         opmaak
 js/utils.js           hulpfuncties (random, breuken, invoer lezen)
 js/engine.js          quiz-motor (timer, score, feedback) en opslag
 js/app.js             beginscherm, instellingen, resultaten, statistieken
-js/games/*.js         één bestand per spel (mentalmath, sequences, probability, marketmaking, compare, closest, options, chain, mixed)
+js/tricks.js          de rekentrucs uit het handboek (Tr.mul/Tr.sq/Tr.div kiezen de snelste methode; Tricks.gens = Trucdrill)
+js/games/*.js         één bestand per spel (mentalmath, trickdrill, sequences, probability, marketmaking, compare, closest, options, mmcalc, chain, mixed)
 ```
 
 Een nieuw quizspel is één bestand in `js/games/` dat `GAMES.push({...})` doet, plus één `<script>`-regel in `index.html`. Minimaal voorbeeld:
@@ -65,6 +70,6 @@ GAMES.push({
 });
 ```
 
-Een vraag kan ook meerkeuze zijn (`choices: [{label, correct}]`), een eigen controle hebben (`check: str => …`), een tolerantie (`tol` of `relTol`) en een uitleg (`explain`) die na een fout wordt getoond.
+Een vraag kan ook meerkeuze zijn (`choices: [{label, correct}]`), een eigen controle hebben (`check: str => …`), een tolerantie (`tol` of `relTol`), een truc (`trick`, de naam) met formule (`formula`), en een uitwerking (`explain`). Truc, formule en uitwerking worden na elk antwoord getoond.
 
 Met Claude Code kun je gewoon vragen: *"Voeg een spel toe in js/games met Zap-N-achtige geheugenvragen, op dezelfde manier als de andere spellen."*

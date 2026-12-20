@@ -1,4 +1,9 @@
 // De app: beginscherm, instellingen per spel, resultaten en statistieken.
+// Instelling die elk quizspel krijgt: toetsmodus of leermodus.
+const LEARN_SETTING = { key: 'learn', label: 'Na elke vraag', options: [['test', 'Meteen door (toetsmodus, uitleg staat onder de volgende vraag)'], ['learn', 'Pauze met truc en uitwerking (leermodus, klok staat stil)']], def: 'test' };
+const settingsOf = g => g.custom ? (g.settings || []) : [...(g.settings || []), LEARN_SETTING];
+const labelOf = (g, s) => (g.label ? g.label(s) : '') + (s.learn === 'learn' ? ' · leermodus' : '');
+
 const App = {
   root: document.getElementById('app'),
   cleanup: null,
@@ -30,7 +35,7 @@ const App = {
   setup(g) {
     const saved = Store.getSettings(g.id) || {};
     const s = {};
-    for (const o of g.settings || []) {
+    for (const o of settingsOf(g)) {
       const valid = v => o.options.some(([ov]) => String(ov) === String(v));
       if (o.multi) s[o.key] = Array.isArray(saved[o.key]) && saved[o.key].filter(valid).length ? saved[o.key].filter(valid) : o.def.slice();
       else s[o.key] = saved[o.key] !== undefined && valid(saved[o.key]) ? saved[o.key] : o.def;
@@ -41,9 +46,14 @@ const App = {
         <h1>${g.icon} ${g.title}</h1>
         <p>${g.desc}</p>
         <p class="muted">${g.help || ''}</p>
-        <div id="sets">${(g.settings || []).map(o => `
-          <div class="setting"><label class="h">${o.label}</label><div class="opts">${o.options.map(([v, l]) =>
-            `<span class="opt" data-k="${o.key}" data-v="${v}" data-multi="${o.multi ? 1 : 0}">${l}</span>`).join('')}</div></div>`).join('')}</div>
+        <div id="sets">${settingsOf(g).map(o => {
+          const opt = ([v, l]) => `<span class="opt" data-k="${o.key}" data-v="${v}" data-multi="${o.multi ? 1 : 0}">${l}</span>`;
+          const all = o.multi ? ` <span class="muted small-links"><a href="javascript:void 0" data-all="${o.key}">alles</a> · <a href="javascript:void 0" data-none="${o.key}">standaard</a></span>` : '';
+          const body = o.groups
+            ? o.groups.map(([gl, keys]) => `<div class="group-h">${gl}</div>${o.options.filter(([v]) => keys.includes(v)).map(opt).join('')}`).join('')
+            : o.options.map(opt).join('');
+          return `<div class="setting"><label class="h">${o.label}${all}</label><div class="opts">${body}</div></div>`;
+        }).join('')}</div>
         <div class="row" style="margin-top:18px"><button class="btn" id="start">Start ▶</button><span class="muted">of druk op Enter</span></div>
       </div>`;
     const paint = () => App.root.querySelectorAll('.opt').forEach(el => {
@@ -51,7 +61,7 @@ const App = {
       el.classList.toggle('on', Array.isArray(cur) ? cur.map(String).includes(el.dataset.v) : String(cur) === el.dataset.v);
     });
     App.root.querySelectorAll('.opt').forEach(el => el.onclick = () => {
-      const k = el.dataset.k, o = g.settings.find(x => x.key === k);
+      const k = el.dataset.k, o = settingsOf(g).find(x => x.key === k);
       const v = o.options.find(([ov]) => String(ov) === el.dataset.v)[0];
       if (o.multi) {
         const arr = s[k]; const i = arr.map(String).indexOf(String(v));
@@ -59,6 +69,8 @@ const App = {
       } else s[k] = v;
       paint();
     });
+    App.root.querySelectorAll('[data-all]').forEach(el => el.onclick = () => { const o = settingsOf(g).find(x => x.key === el.dataset.all); s[o.key] = o.options.map(([v]) => v); paint(); });
+    App.root.querySelectorAll('[data-none]').forEach(el => el.onclick = () => { const o = settingsOf(g).find(x => x.key === el.dataset.none); s[o.key] = o.def.slice(); paint(); });
     paint();
     const start = () => { Store.setSettings(g.id, s); App.play(g, s); };
     App.root.querySelector('#start').onclick = start;
@@ -70,7 +82,7 @@ const App = {
   play(g, s) {
     if (App.cleanup) { App.cleanup(); App.cleanup = null; }
     s = g.apply ? g.apply(s) : s;
-    const label = g.label ? g.label(s) : '';
+    const label = labelOf(g, s);
     if (g.custom) {
       App.cleanup = g.run(App.root, s, {
         save: res => Store.addResult(g.id, Object.assign({ label }, res)),
@@ -78,7 +90,8 @@ const App = {
       });
       return;
     }
-    App.cleanup = runQuiz(App.root, g, g.quiz(s), (res, log) => {
+    const cfg = g.quiz(s); cfg.learn = s.learn === 'learn';
+    App.cleanup = runQuiz(App.root, g, cfg, (res, log) => {
       App.cleanup = null;
       Store.addResult(g.id, Object.assign({ label }, res));
       App.result(g, s, res, log);
@@ -86,10 +99,16 @@ const App = {
   },
 
   result(g, s, res, log) {
-    const prev = Store.results(g.id).filter(r => r.label === (g.label ? g.label(s) : ''));
+    const prev = Store.results(g.id).filter(r => r.label === labelOf(g, s));
     const best = Math.max(...prev.map(r => r.score));
     const avgT = log.length ? log.reduce((a, l) => a + l.secs, 0) / log.length : 0;
     const mistakes = log.filter(l => !l.ok);
+    // Welke trucs gingen mis? (gegroepeerd, meest gemist eerst)
+    const missed = {}; mistakes.forEach(l => { if (l.trick) { const m = missed[l.trick] = missed[l.trick] || { n: 0, f: l.formula }; m.n++; } });
+    const missedList = Object.entries(missed).sort((a, b) => b[1].n - a[1].n);
+    const ordered = [...mistakes, ...log.filter(l => l.ok)];
+    const row = l => `<tr><td>${l.text}</td><td class="${l.ok ? 'good' : 'bad'}">${l.yours}</td><td class="good">${l.correct}</td>
+      <td>${l.trick ? `<b>${l.trick}</b>${l.formula ? `<br><span class="formula">${l.formula}</span>` : ''}` : ''}</td><td class="muted">${l.explain}</td></tr>`;
     App.root.innerHTML = `
       <div class="panel" style="text-align:center">
         <h1>${g.icon} ${g.title}: klaar!</h1>
@@ -98,9 +117,12 @@ const App = {
         · gemiddeld ${avgT.toFixed(1)} s per vraag · ${res.correct + res.wrong ? Math.round(100 * res.correct / (res.correct + res.wrong)) : 0}% nauwkeurig</p>
         <div class="row" style="justify-content:center"><button class="btn" id="again">Opnieuw</button><a class="btn sec" href="#/game/${g.id}">Instellingen</a><a class="btn sec" href="#/">Menu</a></div>
       </div>
-      ${mistakes.length ? `<div class="panel"><h2 style="margin-top:0">Fouten om van te leren (${mistakes.length})</h2>
-        <table><tr><th>Vraag</th><th>Jij</th><th>Juist</th><th>Uitleg</th></tr>
-        ${mistakes.map(l => `<tr><td>${l.text}</td><td class="bad">${l.yours}</td><td class="good">${l.correct}</td><td class="muted">${l.explain}</td></tr>`).join('')}</table></div>` : ''}`;
+      ${missedList.length ? `<div class="panel"><h2 style="margin-top:0">Trucs om te herhalen</h2>
+        <p class="muted">Schrijf deze in je foutenlogboek: welke truc had je moeten gebruiken?</p>
+        <ul class="tricklist">${missedList.map(([t, m]) => `<li><b>${t}</b> <span class="muted">(${m.n}× gemist)</span>${m.f ? `<br><span class="formula">${m.f}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+      ${log.length ? `<div class="panel"><h2 style="margin-top:0">Alle vragen met truc en uitwerking${mistakes.length ? ` (fouten eerst: ${mistakes.length})` : ''}</h2>
+        <div class="tablewrap"><table><tr><th>Vraag</th><th>Jij</th><th>Juist</th><th>Truc / formule</th><th>Uitwerking</th></tr>
+        ${ordered.map(row).join('')}</table></div></div>` : ''}`;
     App.root.querySelector('#again').onclick = () => App.play(g, s);
   },
 

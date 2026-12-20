@@ -90,3 +90,14 @@ th{color:var(--muted);font-weight:600}
   .play #fb{order:-1;margin:0 0 8px;min-height:0;font-size:.85rem}
   .hide-touch{display:none}
 }
+/* truc en uitwerking na een vraag */
+.feedback .trick{color:var(--text);margin-top:8px;padding:8px 10px;border-radius:8px;background:#1d2b3d;border-left:3px solid var(--accent2);text-align:left}
+.feedback .explain{margin-top:6px;color:var(--text);opacity:.85;text-align:left}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;display:inline-block;margin-top:2px}
+.choice.right{border-color:var(--good);background:#132d1b}
+.choice.wrongpick{border-color:var(--bad);background:#3a1617}
+.choice:disabled{cursor:default}
+.tricklist{margin:0;padding-left:20px} .tricklist li{margin:6px 0}
+.tablewrap{overflow-x:auto}
+.group-h{font-size:.8rem;color:var(--muted);width:100%;margin-top:6px}
+.small-links{font-weight:400;font-size:.85rem;margin-left:8px}
