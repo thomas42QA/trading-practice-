@@ -97,6 +97,58 @@ const Seq = {
       const t = [U.pick([1, 1, 2, 3])]; const say = x => String(x).replace(/(\d)\1*/g, m => m.length + m[0]);
       while (t.length < n) t.push(+say(t[t.length - 1]));
       return { terms: t, rule: 'beschrijf de vorige term hardop (“één 1” → 11, “twee 1’en” → 21 …)' }; } },
+    { lvl: 1, name: 'verschillen cyclisch', make(n) {
+      const k = U.pick([2, 2, 3]), ds = Array.from({ length: k }, () => U.ri(-6, 12) || 3), t = [U.ri(1, 40)];
+      for (let i = 1; i < n; i++) t.push(t[i - 1] + ds[(i - 1) % k]);
+      return { terms: t, rule: `verschillen herhalen zich: ${ds.map(d => (d > 0 ? '+' : '−') + Math.abs(d)).join(', ')}, …` }; } },
+    { lvl: 1, name: 'oneven/even kwadraten', make(n) {
+      const odd = Math.random() < .5, s = U.ri(0, 2);
+      return { terms: Array.from({ length: n }, (_, i) => (2 * (i + s) + (odd ? 1 : 2)) ** 2), rule: odd ? 'kwadraten van oneven getallen (1, 9, 25, 49, 81, 121)' : 'kwadraten van even getallen (4, 16, 36, 64, 100)' }; } },
+    { lvl: 2, name: 'kwadraten van priemen', make(n) {
+      const s = U.ri(0, 2); return { terms: Array.from({ length: n }, (_, i) => U.primes[s + i] ** 2), rule: 'kwadraten van priemgetallen (4, 9, 25, 49, 121, 169)' }; } },
+    { lvl: 2, name: 'priem × volgende priem', make(n) {
+      const s = U.ri(0, 2); return { terms: Array.from({ length: n }, (_, i) => U.primes[s + i] * U.primes[s + i + 1]), rule: 'product van opeenvolgende priemgetallen (6, 15, 35, 77, 143)' }; } },
+    { lvl: 2, name: 'kwadraten en kuben door elkaar', make(n) {
+      const s = U.ri(1, 2); return { terms: Array.from({ length: n }, (_, i) => (i + s) ** (i % 2 ? 3 : 2)), rule: 'afwisselend n² en n³ (1, 8, 9, 64, 25, 216 …)' }; } },
+    { lvl: 2, name: 'verschillen zijn fibonacci', make(n) {
+      const f = [1, 1]; while (f.length < n + 2) f.push(f[f.length - 1] + f[f.length - 2]);
+      const s = U.ri(0, 2), t = [U.ri(1, 20)]; for (let i = 1; i < n; i++) t.push(t[i - 1] + f[s + i - 1]);
+      return { terms: t, rule: `verschillen zijn Fibonacci: ${f.slice(s, s + 4).join(', ')}, …` }; } },
+    { lvl: 2, name: 'verschillen zijn driehoeksgetallen', make(n) {
+      const t = [U.ri(1, 20)], s = U.ri(1, 2); for (let i = 1; i < n; i++) { const k = i + s - 1; t.push(t[i - 1] + k * (k + 1) / 2); }
+      return { terms: t, rule: 'verschillen zijn driehoeksgetallen 1, 3, 6, 10, 15 …' }; } },
+    { lvl: 2, name: 'n × 2ⁿ', make(n) {
+      const b = U.pick([2, 2, 3]); return { terms: Array.from({ length: n }, (_, i) => (i + 1) * b ** (i + 1)), rule: `n × ${b}ⁿ (${b === 2 ? '2, 8, 24, 64, 160' : '3, 18, 81, 324'} …)` }; } },
+    { lvl: 2, name: '2ⁿ − n', make(n) {
+      const sgn = U.pick([1, -1]); return { terms: Array.from({ length: n }, (_, i) => 2 ** (i + 1) + sgn * (i + 1)), rule: `2ⁿ ${sgn > 0 ? '+' : '−'} n` }; } },
+    { lvl: 2, name: 'afwisselend + met oplopende stap', make(n) {
+      const m = U.pick([2, 3]), t = [U.ri(1, 5)]; let k = 1;
+      for (let i = 1; i < n; i++) { if (i % 2) t.push(t[i - 1] + k++); else t.push(t[i - 1] * m); }
+      return { terms: t, rule: `afwisselend +1, ×${m}, +2, ×${m}, +3, … (de optelling loopt op)` }; } },
+    { lvl: 2, name: 'tekenwisseling', make(n) {
+      if (Math.random() < .5) { const k = U.pick([-2, -3]), t = [U.ri(1, 6)]; for (let i = 1; i < n; i++) t.push(t[i - 1] * k);
+        return { terms: t, rule: `telkens × (${k}): tekenwisseling ⇒ vermenigvuldigen met een negatief getal` }; }
+      const a = U.ri(1, 9), c = U.ri(2, 7);
+      return { terms: Array.from({ length: n }, (_, i) => (i % 2 ? -1 : 1) * (a + i * c)), rule: `teken wisselt, grootte telkens +${c}` }; } },
+    { lvl: 3, name: 'derde verschillen', make(n) {
+      const a = U.pick([1, 1, 2]), b = U.ri(-3, 3), c = U.ri(-5, 5), s = U.ri(0, 2);
+      return { terms: Array.from({ length: n }, (_, i) => a * (i + s) ** 3 + b * (i + s) + c), rule: `${a === 1 ? '' : a}n³${b ? (b > 0 ? ' + ' : ' − ') + (Math.abs(b) === 1 ? '' : Math.abs(b)) + 'n' : ''}${c ? (c > 0 ? ' + ' : ' − ') + Math.abs(c) : ''} (derde verschillen constant ${6 * a})` }; } },
+    { lvl: 3, name: 'nⁿ', make(n) { return { terms: Array.from({ length: Math.min(n, 7) }, (_, i) => (i + 1) ** (i + 1)), rule: 'nⁿ: 1, 4, 27, 256, 3125, 46656' }; } },
+    { lvl: 3, name: 'catalan', make(n) { const c = [1, 1, 2, 5, 14, 42, 132, 429, 1430]; const s = U.ri(0, 1); return { terms: c.slice(s, s + n), rule: 'Catalan-getallen (1, 1, 2, 5, 14, 42, 132): verhoudingen naderen 4' }; } },
+    { lvl: 3, name: 'omkeren en optellen', make(n) {
+      const rev = x => +String(x).split('').reverse().join(''); const t = [U.ri(12, 89)];
+      for (let i = 1; i < n; i++) t.push(t[i - 1] + rev(t[i - 1]));
+      return { terms: t, rule: 'tel de omgekeerde van het getal erbij op (12 → 12 + 21 = 33)' }; } },
+    { lvl: 3, name: 'kwadraat van vorige ± k', make(n) {
+      const k = U.pick([1, -1, 2]), t = [U.pick([1, 2])]; for (let i = 1; i < n; i++) t.push(t[i - 1] ** 2 + k);
+      return { terms: t, rule: `vorige² ${k > 0 ? '+' : '−'} ${Math.abs(k)}` }; } },
+    { lvl: 3, name: 'cijferproduct', make(n) {
+      const dp = x => String(Math.abs(x)).split('').reduce((s, c) => s * (+c || 1), 1); const t = [U.ri(11, 59)];
+      for (let i = 1; i < n; i++) t.push(t[i - 1] + dp(t[i - 1]));
+      return { terms: t, rule: 'telkens + het product van de cijfers (nullen tellen als 1)' }; } },
+    { lvl: 3, name: '×a + b met oplopende b', make(n) {
+      const m = U.pick([2, 3]), t = [U.ri(1, 4)]; for (let i = 1; i < n; i++) t.push(t[i - 1] * m + i);
+      return { terms: t, rule: `×${m} + 1, ×${m} + 2, ×${m} + 3, …` }; } },
     { lvl: 3, name: 'kwadraat − vorige', make(n) {
       const t = [U.ri(1, 4)]; for (let i = 1; i < n; i++) t.push((i + 1) ** 2 - t[i - 1]);
       return { terms: t, rule: 'term = n² − vorige term' }; } },
@@ -130,6 +182,24 @@ const Seq = {
     'n × (n+k)': ['Stap 3: tweede verschillen constant (2) ⇒ n(n + k)', 'n(n + k): tweede verschil altijd 2'],
     'look-and-say': ['Stap 9: cijferniveau (beschrijf de vorige term)', '1 → 11 → 21 → 1211 → 111221 → 312211'],
     'kwadraat − vorige': ['Stap 8: recursief met een bekende reeks', 'aₙ = n² − aₙ₋₁'],
+    'verschillen cyclisch': ['Stap 2: eerste verschillen herhalen zich', 'verschillen +a, +b, +a, +b … (of drie stappen)'],
+    'oneven/even kwadraten': ['Stap 5: bekende reeks (kwadraten)', 'verschillen 8, 16, 24 … ⇒ kwadraten van oneven/even getallen'],
+    'kwadraten van priemen': ['Stap 5: twee bekende reeksen gecombineerd', 'p² voor p = 2, 3, 5, 7, 11, 13'],
+    'priem × volgende priem': ['Stap 5: bekende reeks (priemen) in een product', 'pₙ × pₙ₊₁: 6, 15, 35, 77, 143'],
+    'kwadraten en kuben door elkaar': ['Stap 6: interleaving van twee bekende reeksen', 'n² en n³ om en om'],
+    'verschillen zijn fibonacci': ['Stap 2: eerste verschillen zijn een bekende reeks', 'verschillen 1, 1, 2, 3, 5, 8 …'],
+    'verschillen zijn driehoeksgetallen': ['Stap 2 + 3: verschillen zijn driehoeksgetallen', 'verschillen 1, 3, 6, 10, 15 (tweede verschillen 2, 3, 4, 5)'],
+    'n × 2ⁿ': ['Stap 4: verhoudingen dalen naar 2 ⇒ n × 2ⁿ', 'aₙ = n · bⁿ'],
+    '2ⁿ − n': ['Stap 5: bekende reeks ± n', '2ⁿ ± n; verschillen 2ⁿ⁻¹ ± 1'],
+    'afwisselend + met oplopende stap': ['Stap 7: afwisselende bewerkingen (die zelf oplopen)', '+1, ×m, +2, ×m, +3 …'],
+    'tekenwisseling': ['Stap 1: scan op tekenwissel', 'tekenwissel ⇒ × negatief getal of (−1)ⁿ × iets'],
+    'derde verschillen': ['Stap 3 doortrekken: derde verschillen constant ⇒ kubisch', 'derde verschil 6a ⇒ aₙ = a·n³ + …'],
+    'nⁿ': ['Stap 4: explosieve groei ⇒ nⁿ of faculteit', '1, 4, 27, 256, 3125'],
+    'catalan': ['Stap 5: bekende reeks (Catalan)', '1, 1, 2, 5, 14, 42, 132; Cₙ₊₁ = Cₙ · 2(2n+1)/(n+2)'],
+    'omkeren en optellen': ['Stap 9: cijferniveau (omkeren)', 'aₙ = aₙ₋₁ + omgekeerde(aₙ₋₁)'],
+    'kwadraat van vorige ± k': ['Stap 8: recursief (kwadraat van de vorige)', 'aₙ = aₙ₋₁² ± k'],
+    'cijferproduct': ['Stap 9: cijferniveau (product van de cijfers)', 'aₙ = aₙ₋₁ + cijferproduct(aₙ₋₁)'],
+    '×a + b met oplopende b': ['Stap 4 + 7: ×a met een oplopende correctie', 'aₙ = m·aₙ₋₁ + n'],
     breuk: ['Breukenreeks: teller en noemer apart', 'bekijk tellers en noemers als twee eigen reeksen (of zet om naar decimaal)'],
     decimaal: ['Decimale reeks: zelfde stappenplan', 'verschillen → verhoudingen → afwisselend; vermenigvuldig eventueel met 10'],
     letter: ['Letters omzetten naar 1–26', 'A=1, E=5, J=10, O=15, T=20, Z=26; daarna het gewone stappenplan'],
@@ -149,6 +219,10 @@ const Seq = {
     { lvl: 3, make(n) { const t = [new F(1, 1)]; const k = U.pick([2, 3]); for (let i = 1; i < n; i++) t.push(t[i - 1].add(new F(1, k ** i)));
       return { terms: t, rule: `telkens + 1/${k}<sup>n</sup> (${k === 2 ? '1, 3/2, 7/4, 15/8 …' : '1, 4/3, 13/9 …'})` }; } },
     { lvl: 3, make(n) { const a = U.pick([2, 3]); return { terms: Array.from({ length: n }, (_, i) => [a ** i, i + 1]), rule: `teller ×${a}, noemer +1`, pair: true }; } },
+    { lvl: 1, make(n) { const s = U.ri(1, 3); return { terms: Array.from({ length: n }, (_, i) => [2 * (i + s) - 1, 2 * (i + s) + 1]), rule: 'oneven getallen: (2n − 1)/(2n + 1)', pair: true }; } },
+    { lvl: 2, make(n) { const s = U.ri(1, 3); return { terms: Array.from({ length: n }, (_, i) => [i + s, (i + s) ** 2 + 1]), rule: 'n / (n² + 1)', pair: true }; } },
+    { lvl: 2, make(n) { const a = new F(U.ri(1, 4), U.pick([2, 3])); return { terms: Array.from({ length: n }, (_, i) => a.mul(new F(i % 2 ? -1 : 1, 1)).mul(new F(1, i + 1))), rule: `${a} × (−1)ⁿ⁺¹ / n: teken wisselt, noemer +1` }; } },
+    { lvl: 3, make(n) { return { terms: Array.from({ length: n }, (_, i) => [i + 1, i + 2]).map(([a, b], i) => [a * (i + 1), b]), rule: 'n² / (n + 1): teller kwadraten, noemer +1', pair: true }; } },
   ],
   // Decimale reeksen
   decPatterns: [
@@ -157,6 +231,11 @@ const Seq = {
     { lvl: 2, make(n) { const t = [U.ri(1, 9) / 10]; const m = U.pick([2, 3]), c = U.pick([0.1, 0.2, -0.1, 0.5]); for (let i = 1; i < n; i++) t.push(U.r(t[i - 1] * m + c)); return { terms: t, rule: `telkens ×${m} ${c > 0 ? '+' : '−'} ${U.m(Math.abs(c))}` }; } },
     { lvl: 3, make(n) { const a = U.ri(1, 5), t = Array.from({ length: n }, (_, i) => (a + i) ** 2 / 10); return { terms: t, rule: 'n² / 10' }; } },
     { lvl: 3, make(n) { const t = [U.ri(10, 50) / 10], a = U.pick([0.5, 1.5, 0.3]), b = U.pick([2, 0.5]); for (let i = 1; i < n; i++) t.push(U.r(i % 2 ? t[i - 1] + a : t[i - 1] * b)); return { terms: t, rule: `afwisselend +${a} en ×${b}` }; } },
+    { lvl: 1, make(n) { const a = U.ri(1, 30) / 10, d = U.pick([0.3, 0.4, 0.7, 1.1, -0.3]); return { terms: Array.from({ length: n }, (_, i) => U.r(a + i * d + 3)), rule: `telkens ${d > 0 ? '+' : '−'}${U.m(Math.abs(d))}` }; } },
+    { lvl: 2, make(n) { const t = [U.ri(1, 9) / 10]; for (let i = 1; i < n; i++) t.push(U.r(t[i - 1] + i * 0.1 * U.pick([1]))); return { terms: t, rule: 'verschillen 0.1, 0.2, 0.3, … (oplopend)' }; } },
+    { lvl: 2, make(n) { const s = U.ri(1, 4); return { terms: Array.from({ length: n }, (_, i) => U.r((i + s) / 4)), rule: 'telkens + 0.25 (kwarten: 0.25, 0.5, 0.75 …)' }; } },
+    { lvl: 3, make(n) { const a = U.pick([24, 40, 56, 64, 88]); return { terms: Array.from({ length: n }, (_, i) => U.r(a / 2 ** i)), rule: 'telkens halveren (ook voorbij de komma: 3, 1.5, 0.75, 0.375)' }; } },
+    { lvl: 3, make(n) { const t = [U.ri(1, 5) / 10, U.ri(1, 5) / 10]; while (t.length < n) t.push(U.r(t[t.length - 1] + t[t.length - 2])); return { terms: t, rule: 'som van de vorige twee (Fibonacci met decimalen)' }; } },
   ],
   letterPatterns: [
     { lvl: 1, make(n) { const d = U.pick([1, 2, 3, 4, 5, -2, -3]); const span = Math.abs(d) * (n - 1);
@@ -171,6 +250,13 @@ const Seq = {
     { lvl: 2, make(n) { const s = U.ri(1, 2); const t = Array.from({ length: n }, (_, i) => (i + s) ** 2 - 1); return t[n - 1] <= 25 ? { terms: t, rule: 'posities zijn kwadraten (A=1, D=4, I=9, P=16, Y=25)' } : null; } },
     { lvl: 3, make(n) { const t = [U.ri(0, 3)]; const a = U.ri(2, 4), b = U.ri(1, 2); for (let i = 1; i < n; i++) t.push(t[i - 1] + (i % 2 ? a : -b)); return { terms: t, rule: `afwisselend +${a} en −${b} in het alfabet` }; } },
     { lvl: 3, make(n) { const t = Array.from({ length: n }, (_, i) => U.primes[i] - 1); return { terms: t, rule: 'posities zijn priemgetallen (B=2, C=3, E=5, G=7, K=11 …)' }; } },
+    { lvl: 1, make(n) { const s = U.ri(0, 3), d = U.pick([1, 2, 3]); const t = Array.from({ length: n }, (_, i) => 25 - s - i * d); return t[n - 1] >= 0 ? { terms: t, rule: `achteruit vanaf het eind van het alfabet (−${d})` } : null; } },
+    { lvl: 2, make(n) { const f = [1, 1]; while (f.length < n + 1) f.push(f[f.length - 1] + f[f.length - 2]); const t = f.slice(1, n + 1).map(x => x - 1); return t[n - 1] <= 25 ? { terms: t, rule: 'posities zijn Fibonacci (A=1, B=2, C=3, E=5, H=8, M=13, U=21)' } : null; } },
+    { lvl: 2, make(n) { const k = U.pick([2, 3]); const t = []; for (let i = 0; t.length < n; i++) t.push(i * k % 26); return { terms: t, rule: `steeds ${k} verder, overslaan van ${k - 1} letter${k > 2 ? 's' : ''} (na Z verder bij A)` }; } },
+    { lvl: 3, make(n) { const t = Array.from({ length: n }, (_, i) => ((i + 1) * (i + 2) / 2 - 1) % 26); return { terms: t, rule: 'stappen +2, +3, +4, … en na Z weer bij A (posities mod 26)' }; } },
+    { lvl: 2, pair: true, make(n) { return { terms: Array.from({ length: n }, (_, i) => [i, 25 - i]), rule: 'paren van voor en achter: AZ, BY, CX, DW …' }; } },
+    { lvl: 2, pair: true, make(n) { const k = U.ri(1, 3), d = U.pick([1, 2]); return { terms: Array.from({ length: n }, (_, i) => [i * d, i * d + k]), rule: `paren: tweede letter ${k} verder dan de eerste, paren schuiven ${d} op` }; } },
+    { lvl: 3, pair: true, make(n) { return { terms: Array.from({ length: n }, (_, i) => [2 * i, 2 * i + 1]), rule: 'opeenvolgende paren: AB, CD, EF, GH …' }; } },
   ],
   // kinds: ['int','frac','dec','letter'], pos: 'end' | 'any'
   gen(level, kinds, pos = 'end') {
@@ -181,9 +267,9 @@ const Seq = {
     for (let tries = 0; tries < 60; tries++) {
       if (kind === 'letter') {
         const p = U.pick(Seq.letterPatterns.filter(p => p.lvl <= level)); const r = p.make(n);
-        if (!r || r.terms.some(x => x < 0 || x > 25)) continue;
-        list = r.terms.map(x => String.fromCharCode(65 + x)); rule = r.rule;
-        q = { keypad: 'alpha', inputMode: 'text', placeholder: 'letter' };
+        if (!r || r.terms.flat().some(x => x < 0 || x > 25)) continue;
+        list = r.terms.map(x => [].concat(x).map(c => String.fromCharCode(65 + c)).join('')); rule = r.rule;
+        q = { keypad: 'alpha', inputMode: 'text', placeholder: 'letter(s)' };
       } else if (kind === 'frac') {
         const p = U.pick(Seq.fracPatterns.filter(p => p.lvl <= level)); const r = p.make(n); if (!r) continue;
         // pair = [teller, noemer] niet vereenvoudigd tonen; raw = F maar onvereenvoudigd tonen
@@ -230,7 +316,7 @@ GAMES.push({
   icon: '🔢',
   title: 'Reeksen',
   tag: 'Optiver NumberLogic · All Options · Maven · Akuna',
-  desc: '36+ soorten patronen met gehele getallen, breuken, decimalen en letters. Het vraagteken kan ook midden in de reeks staan.',
+  desc: '80 soorten patronen met gehele getallen, breuken, decimalen en letters. Het vraagteken kan ook midden in de reeks staan.',
   help: 'Stappenplan: scan → eerste verschillen → tweede verschillen → verhoudingen → bekende reeksen → interleaving → afwisselende bewerkingen → recursief. Controleer je regel op álle termen.',
   settings: [
     { key: 'mode', label: 'Vorm', options: [['time300', '5 min'], ['time360', '6 min (Maven: ±30)'], ['time600', '10 min'], ['time1500', '25 min (Optiver NumberLogic)'], ['n20', '20 reeksen'], ['free', 'Vrij oefenen']], def: 'time600' },

@@ -3,6 +3,25 @@ const MentalMath = {
   // Elke generator krijgt een niveau 1-3 en geeft {text, answer, ...} terug.
   gens: {
     add(l) {
+      const f = U.ri(0, l === 1 ? 2 : 4);
+      if (f === 1) { // drie of vier getallen
+        const xs = Array.from({ length: l === 1 ? 3 : U.ri(3, 4) }, () => U.ri(l === 1 ? 11 : 25, l === 3 ? 999 : 99));
+        const tot = xs.reduce((s, x) => s + x, 0);
+        return { text: xs.join(' + '), answer: tot, ...Tr.T('Zoek paren die rond uitkomen', 'tel eerst wat samen op 0 eindigt, dan de rest', `${xs.join(' + ')} = ${tot}`) };
+      }
+      if (f === 2) { // afronden en corrigeren
+        const a = U.ri(1, l === 1 ? 9 : 49) * 10 ** (l === 1 ? 1 : 2) - U.ri(1, 4), b = U.ri(12, l === 1 ? 99 : 999), up = a + (10 ** (l === 1 ? 1 : 2) - a % 10 ** (l === 1 ? 1 : 2));
+        return { text: `${b} + ${a}`, answer: a + b, ...Tr.T('Afronden en corrigeren', 'b + (rond − c) = (b + rond) − c', `${b} + ${up} − ${up - a} = ${a + b}`) };
+      }
+      if (f === 3) { // vier cijfers met eindigend op 9/8
+        const a = U.ri(1000, 9999), b = U.ri(1, 9) * 1000 - U.ri(1, 30);
+        const up = Math.ceil(b / 1000) * 1000;
+        return { text: `${a} + ${b}`, answer: a + b, ...Tr.T('Afronden en corrigeren', 'a + b = a + (b rond) − verschil', `${a} + ${up} − ${up - b} = ${a + b}`) };
+      }
+      if (f === 4) { // ontbrekende term
+        const a = U.ri(120, 899), c = U.ri(a + 50, 1500);
+        return { text: `${a} + ? = ${c}`, answer: c - a, ...Tr.T('Ontbrekende operand', '? = c − a (kassamethode: tel op vanaf a)', `${a} → ${Math.ceil(a / 100) * 100} is ${Math.ceil(a / 100) * 100 - a}, → ${c} is ${c - Math.ceil(a / 100) * 100}: samen ${c - a}`) };
+      }
       let a, b;
       if (l === 1) { a = U.ri(12, 99); b = U.ri(12, 99); }
       else if (l === 2) { a = U.ri(100, 999); b = U.ri(25, 999); }
@@ -11,26 +30,67 @@ const MentalMath = {
       return { text: `${a} + ${b}`, answer: a + b, ...Tr.T('Links naar rechts, één lopend totaal', 'a + b = (a + grootste deel van b) + rest', `${a} + ${hi} = ${a + hi}, + ${b - hi} = ${a + b}`) };
     },
     sub(l) {
+      const f = U.ri(0, l === 1 ? 2 : 5);
+      if (f === 1) { // complement tot 100/1000/10000
+        const base = [100, 1000, 10000][Math.min(l, 3) - 1]; let b; do b = U.ri(base / 10 + 1, base - 1); while (b % 10 === 0);
+        return { text: `${base} − ${b}`, answer: base - b, ...Tr.T(`Complement tot ${base}`, 'elk cijfer van 9 af, het laatste van 10', `${base} − ${b} = ${base - b}`) };
+      }
+      if (f === 2) { // negatief resultaat
+        const a = U.ri(12, l === 1 ? 99 : 999), b = U.ri(a + 5, l === 1 ? 150 : 1500);
+        return { text: `${a} − ${b}`, answer: a - b, ...Tr.T('Negatief resultaat: draai om', 'a − b = −(b − a)', `−(${b} − ${a}) = ${a - b}`) };
+      }
+      if (f === 3) { // aftrekken van iets dat op 99/98 eindigt
+        const b = U.ri(2, 9) * 100 - U.ri(1, 3), a = U.ri(b + 20, 1999);
+        return { text: `${a} − ${b}`, answer: a - b, ...Tr.T('Overschieten', 'a − (rond − c) = a − rond + c', `${a} − ${b + (100 - b % 100)} + ${100 - b % 100} = ${a - b}`) };
+      }
+      if (f === 4) { // kettingaftrekking
+        const a = U.ri(500, 2000), b = U.ri(50, 400), c = U.ri(50, 400);
+        return { text: `${a} − ${b} − ${c}`, answer: a - b - c, ...Tr.T('Eerst samenvoegen', 'a − b − c = a − (b + c)', `${a} − ${b + c} = ${a - b - c}`) };
+      }
+      if (f === 5) { // ontbrekende term
+        const a = U.ri(300, 1500), b = U.ri(50, a - 30);
+        return { text: `${a} − ? = ${a - b}`, answer: b, ...Tr.T('Ontbrekende operand', 'a − ? = c ⇒ ? = a − c', `${a} − ${a - b} = ${b}`) };
+      }
       let a, b;
       if (l === 1) { a = U.ri(30, 150); b = U.ri(11, a - 1); }
       else if (l === 2) { a = U.ri(200, 1500); b = U.ri(50, 999); }
       else { a = U.ri(1000, 9999); b = U.ri(100, 9999); }
       const up = Math.ceil(b / 10) * 10;
-      return { text: `${a} − ${b}`, answer: a - b, ...(b % 10 >= 6 ? Tr.T('Overschieten', 'a − b = a − (b rond omhoog) + verschil', `${a} − ${up} = ${a - up}, + ${up - b} = ${a - b}`)
+      return { text: `${a} − ${b}`, answer: a - b, ...(a < b ? Tr.T('Negatief resultaat: draai om', 'a − b = −(b − a)', `−(${b} − ${a}) = ${a - b}`) : b % 10 >= 6 ? Tr.T('Overschieten', 'a − b = a − (b rond omhoog) + verschil', `${a} − ${up} = ${a - up}, + ${up - b} = ${a - b}`)
         : Tr.T('Kassamethode (optellen vanaf b)', 'a − b = stap van b naar a', `${b} → ${up} is ${up - b}, ${up} → ${a} is ${a - up}: samen ${a - b}`)) };
     },
     mul(l) {
+      // vaak een som waar een truc op past, zoals in de echte test
+      const f = U.weighted([[0, 4], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, l > 1 ? 1 : 0], [7, l > 1 ? 1 : 0], [8, 1]]);
       let a, b;
-      if (l === 1) { a = U.ri(12, 99); b = U.ri(3, 9); }
+      if (f === 1) { const m = U.pick([5, 9, 11, 12, 15, 25, 50, 99, 125]); a = m === 125 ? U.ri(2, 24) * 4 : U.ri(12, l === 1 ? 49 : 99); b = m; }
+      else if (f === 2) { const m = U.pick([20, 30, 40, 50, 60, 70, 80, 90, 100]), d = U.ri(1, l === 1 ? 3 : 8); a = m - d; b = m + d; }
+      else if (f === 3) { const t = U.ri(1, 9); let u; do u = U.ri(1, 9); while (u === 5); a = 10 * t + u; b = 10 * t + 10 - u; }
+      else if (f === 4) { a = U.ri(12, 89); b = a + 1; }
+      else if (f === 5) { const hi = Math.random() < .3; a = hi ? U.ri(101, 112) : U.ri(88, 99); b = hi ? U.ri(101, 112) : U.ri(88, 99); }
+      else if (f === 6) { a = U.ri(101, 999); b = U.ri(11, 29); }
+      else if (f === 7) { a = U.ri(12, 99) * 10; b = U.ri(2, 9) * U.pick([10, 100]); }
+      else if (f === 8) { a = U.ri(13, 19); b = U.ri(12, 19); } // tafels t/m 20
+      else if (l === 1) { a = U.ri(12, 99); b = U.ri(3, 9); }
       else if (l === 2) { if (Math.random() < .5) { a = U.ri(12, 49); b = U.ri(11, 29); } else { a = U.ri(101, 999); b = U.ri(3, 9); } }
       else { if (Math.random() < .6) { a = U.ri(21, 99); b = U.ri(21, 99); } else { a = U.ri(101, 999); b = U.ri(11, 25); } }
+      if (Math.random() < .5) [a, b] = [b, a];
+      if (f === 8 && Math.random() < .5) return { text: `? × ${a} = ${a * b}`, answer: b, ...Tr.T('Ontbrekende operand (tafels t/m 20)', '? × a = c ⇒ ? = c / a', `${a * b} / ${a} = ${b}`) };
       return { text: `${a} × ${b}`, answer: a * b, ...Tr.mul(a, b) };
     },
     div(l) {
+      const f = U.ri(0, l === 1 ? 2 : 5);
       let b, q;
-      if (l === 1) { b = U.ri(2, 9); q = U.ri(3, 30); }
+      if (f === 1) { b = U.pick([5, 25, 125, 15, 50]); q = U.ri(4, l === 1 ? 40 : 300); }
+      else if (f === 2) { b = U.ri(3, 19); q = U.ri(3, 19); const n = b * q; if (Math.random() < .5) return { text: `${n} ÷ ? = ${b}`, answer: q, ...Tr.T('Ontbrekende operand', 'c / ? = a ⇒ ? = c / a', `${n} / ${b} = ${q}`) }; }
+      else if (f === 3) { b = U.pick([4, 8, 16, 12, 24, 32]); q = U.ri(12, 99); }
+      else if (f === 4) { const k = U.pick([10, 100, 1000]); b = U.ri(2, 9) * k; q = U.ri(3, 90); }
+      else if (f === 5) { b = U.ri(11, 49); q = U.ri(21, 199); }
+      else if (l === 1) { b = U.ri(2, 9); q = U.ri(3, 30); }
       else if (l === 2) { b = U.ri(3, 25); q = U.ri(12, 99); }
       else { b = U.ri(11, 49); q = U.ri(21, 199); }
+      if (f === 4) { const k = 10 ** Math.floor(Math.log10(b)), d = b / k; return { text: `${b * q} ÷ ${b}`, answer: q, ...Tr.T('Nullen wegstrepen', 'a·10ᵏ / b·10ᵏ = a / b', `${b * q} / ${b} = ${d * q} / ${d} = ${q}`) }; }
+      if (f === 3) return { text: `${b * q} ÷ ${b}`, answer: q, ...Tr.T('Herhaald halveren', `/${b} = ${'/2 '.repeat(Math.log2(b & -b)).trim()}${b / (b & -b) > 1 ? ' en /' + b / (b & -b) : ''}`, `${b * q} / ${b} = ${q}`) };
       return { text: `${b * q} ÷ ${b}`, answer: q, ...Tr.div(b * q, b) };
     },
     decadd(l) {
@@ -163,14 +223,73 @@ const MentalMath = {
       const tick = U.pick([0.01, 0.05, 0.25, 0.5]), n = U.ri(2, 40), q = U.pick([10, 50, 100, 500]);
       return { text: `${n} ticks van ${U.m(tick)} × ${q} stuks = ? P&L`, answer: U.r(n * tick * q), long: true, ...B(`${n} × ${U.m(tick)} = ${U.m(U.r(n * tick))} per stuk, × ${q} = ${U.m(U.r(n * tick * q))}`, 'P&L = ticks × tickgrootte × aantal') };
     },
+    tables(l) {
+      const a = U.ri(l === 1 ? 6 : 11, l === 1 ? 12 : 20), b = U.ri(l === 3 ? 11 : 2, l === 1 ? 12 : 20);
+      const t = U.ri(0, 2);
+      if (t === 1) return { text: `${a * b} ÷ ${a}`, answer: b, ...Tr.T('Tafels t/m 20 (omgekeerd)', `? × ${a} = ${a * b}`, `${a} × ${b} = ${a * b}`) };
+      return { text: `${a} × ${b}`, answer: a * b, ...Tr.T('Tafels t/m 20 (stampen)', 'a × b met a, b ≤ 20: splits in (10 + x)', a > 10 && b > 10 ? `(10 + ${a - 10}) × ${b} = ${10 * b} + ${(a - 10) * b} = ${a * b}` : `${a} × ${b} = ${a * b}`) };
+    },
+    missing(l) {
+      const t = U.ri(0, l === 1 ? 2 : 5);
+      if (t === 0) { const a = U.ri(3, l === 1 ? 12 : 25), b = U.ri(3, l === 1 ? 12 : 30); return { text: `? × ${a} = ${a * b}`, answer: b, ...Tr.T('Ontbrekende operand', '? × a = c ⇒ ? = c / a', `${a * b} / ${a} = ${b}`) }; }
+      if (t === 1) { const a = U.ri(2, 12), q = U.ri(3, 30); return { text: `? ÷ ${a} = ${q}`, answer: a * q, ...Tr.T('Ontbrekende operand', '? / a = c ⇒ ? = a × c', `${a} × ${q} = ${a * q}`) }; }
+      if (t === 2) { const c = U.ri(50, 300), a = U.ri(12, c - 10); return { text: `${a} + ? = ${c}`, answer: c - a, ...Tr.T('Ontbrekende operand', '? = c − a', `${c} − ${a} = ${c - a}`) }; }
+      if (t === 3) { const x = U.pick([0.2, 0.4, 0.5, 0.25, 0.75, 1.5, 0.6, 0.8]), y = U.ri(4, 40) * (x === 0.75 ? 4 : 1); const c = U.r(x * y);
+        return { text: `${U.m(x)} × ? = ${U.m(c)}`, answer: y, ...Tr.T('Ontbrekende operand met decimalen', '? = c / a; schaal de komma weg', `${U.m(c)} / ${U.m(x)} = ${y}`) }; }
+      if (t === 4) { const p = U.pick([10, 20, 25, 50, 75, 5, 15]), y = U.ri(2, 40) * 20, r = U.r(p * y / 100);
+        return { text: `${p}% van ? = ${U.m(r)}`, answer: y, ...Tr.T('Terugrekenen vanuit een percentage', '? = deel / p', `${U.m(r)} / ${p / 100} = ${y}`) }; }
+      const a = U.ri(2, 9), b = U.ri(2, 30), c = U.ri(2, 50);
+      return { text: `${a} × ? + ${c} = ${a * b + c}`, answer: b, ...Tr.T('Ontbrekende operand: van buiten naar binnen', 'eerst de + ongedaan maken, dan de ×', `(${a * b + c} − ${c}) / ${a} = ${b}`) };
+    },
+    avg(l) {
+      const n = U.ri(3, l === 1 ? 4 : 5), anchor = U.ri(2, 9) * (l === 3 ? 100 : 10), xs = Array.from({ length: n }, () => anchor + U.ri(-9, 9) * (l === 3 ? 3 : 1));
+      const tot = xs.reduce((s, x) => s + x, 0); if (tot % n) xs[0] += n - (tot % n);
+      const t2 = xs.reduce((s, x) => s + x, 0), av = t2 / n;
+      return { text: `Gemiddelde van ${xs.join(', ')}`, long: false, answer: av, ...Tr.T('Gemiddelde via een anker', 'x̄ = anker + gemiddelde van de afwijkingen', `anker ${anchor}: afwijkingen ${xs.map(x => U.p(x - anchor)).join(', ')} → som ${U.m(t2 - n * anchor)}, / ${n} = ${U.m((t2 - n * anchor) / n)} → ${U.m(av)}`) };
+    },
+    scale(l) {
+      const t = U.ri(0, 3);
+      if (t === 0) { const d = U.ri(2, 9), e = U.ri(2, 9), a = d / U.pick([10, 100]), b = e * U.pick([100, 1000]); return { text: `${U.m(a)} × ${b}`, answer: U.r(a * b), ...Tr.T('Machten van 10 apart', 'reken de cijfers los, tel daarna nullen min decimalen', `${d} × ${e} = ${d * e}; ${U.m(a)} × ${b} = ${U.m(U.r(a * b))}`) }; }
+      if (t === 1) { const d = U.pick([0.2, 0.4, 0.5, 0.08, 0.04, 0.06, 0.3]), q = U.ri(2, 90) * U.pick([10, 100]); const n = U.r(d * q);
+        return { text: `${U.m(n)} ÷ ${U.m(d)}`, answer: q, ...Tr.T('Delen door een decimaal: komma wegschalen', 'a / 0.0x = (a × 100) / x', `${U.m(n)} / ${U.m(d)} = ${U.m(U.r(n * 100))} / ${U.m(U.r(d * 100))} = ${q}`) }; }
+      if (t === 2) { const a = U.ri(11, 99) * 10, b = U.pick([0.002, 0.003, 0.02, 0.05, 0.005]); return { text: `${a} × ${U.m(b)}`, answer: U.r(a * b), ...Tr.T('Machten van 10 apart', 'a × (b × 10⁻ᵏ) = (a × b) × 10⁻ᵏ', `${a} × ${Math.round(b * 1000)} = ${a * Math.round(b * 1000)}, / 1000 = ${U.m(U.r(a * b))}`) }; }
+      const a = U.ri(12, 99), k = U.pick([10, 100, 1000]), d = U.pick([10, 100]);
+      return { text: `${a * k} ÷ ${d}`, answer: a * k / d, ...Tr.T('Nullen wegstrepen', 'deel door 10ᵏ = komma k plaatsen naar links', `${a * k} / ${d} = ${U.m(a * k / d)}`) };
+    },
+    sqdiff(l) {
+      if (Math.random() < .5) { const a = U.ri(15, l === 1 ? 40 : 99), b = U.ri(5, a - 3); return { text: `${a}² − ${b}²`, answer: a * a - b * b, ...Tr.T('Verschil van kwadraten', 'a² − b² = (a + b)(a − b)', `(${a + b}) × (${a - b}) = ${(a + b) * (a - b)}`) }; }
+      const m = U.pick([20, 30, 40, 50, 60, 70, 80, 90, 100, 200]), d = U.ri(1, 9);
+      return { text: `${m - d} × ${m + d}`, answer: (m - d) * (m + d), ...Tr.mul(m - d, m + d) };
+    },
+    pctrev(l) {
+      const t = U.ri(0, 2);
+      if (t === 0) { const p = U.pick([5, 10, 15, 20, 25, 40, 75, 12.5]), y = U.ri(2, 40) * 8, x = U.r(p * y / 100); return { text: `${U.m(x)} is ${U.m(p)}% van ?`, answer: y, ...Tr.T('Terugrekenen vanuit een percentage', 'geheel = deel / p', `${U.m(x)} / ${p / 100} = ${y}`) }; }
+      if (t === 1) { const y = U.pick([20, 25, 40, 50, 80, 120, 200, 250, 400]), p = U.pick([5, 10, 15, 20, 25, 30, 35, 40, 60, 75, 12.5]), x = U.r(p * y / 100);
+        return { text: `${U.m(x)} is hoeveel % van ${y}?`, answer: p, ...Tr.T('Deel als percentage', 'p = deel / geheel × 100%', `${U.m(x)} / ${y} = ${U.m(p / 100)} = ${U.m(p)}%`) }; }
+      const a = U.ri(2, 30) * 10, p = U.pick([10, 20, 25, 50]), dn = Math.random() < .5, b = U.r(a * (1 + (dn ? -p : p) / 100));
+      return { text: `Na ${dn ? 'een daling' : 'een stijging'} van ${p}% is het ${U.m(b)}. Wat was het?`, long: true, answer: a, ...Tr.T('Terugrekenen (valkuil!)', 'origineel = nieuw / (1 ± p)', `${U.m(b)} / ${U.m(U.r(1 + (dn ? -p : p) / 100))} = ${a}`) };
+    },
+    money(l) {
+      const t = U.ri(0, 2);
+      if (t === 0) { const n = U.ri(3, 12), p = U.ri(2, 30) - U.pick([0.01, 0.05, 0.02, 0.1]); return { text: `${n} × €${p.toFixed(2)}`, answer: U.r(n * p), ...Tr.T('Prijs net onder een rond getal', 'n × (rond − c) = n × rond − n × c', `${n} × ${Math.round(p)} − ${n} × ${U.m(U.r(Math.round(p) - p))} = ${n * Math.round(p)} − ${U.m(U.r(n * (Math.round(p) - p)))} = ${U.m(U.r(n * p))}`) }; }
+      if (t === 1) { const items = Array.from({ length: U.ri(2, 3) }, () => U.ri(150, 1999) / 100), tot = U.r(items.reduce((s, x) => s + x, 0)), pay = Math.ceil(tot / 10) * 10 + (tot % 10 > 8 ? 10 : 0);
+        return { text: `Je betaalt €${pay} voor ${items.map(x => '€' + x.toFixed(2)).join(' + ')}. Wisselgeld?`, long: true, answer: U.r(pay - tot), ...Tr.T('Wisselgeld: kassamethode', 'tel op van het totaal naar het betaalde bedrag', `totaal €${tot.toFixed(2)}, tot €${pay} is ${U.m(U.r(pay - tot))}`) }; }
+      const p = U.ri(20, 400), q = U.pick([25, 50, 125, 250, 75]); return { text: `${q} stuks × €${p}`, answer: p * q, ...Tr.mul(p, q) };
+    },
+    roots(l) {
+      const t = U.ri(0, 2);
+      if (t === 0) { const a = U.ri(2, l === 1 ? 6 : 12); return { text: `∛${a ** 3}`, answer: a, ...Tr.T('Kuben 2–12 (stampen)', '8, 27, 64, 125, 216, 343, 512, 729, 1000, 1331, 1728', `${a}³ = ${a ** 3}`) }; }
+      if (t === 1) { let a; do a = U.ri(2, 15); while (a % 10 === 0); const k = U.pick([10, 100]); const n = U.r((a / k) ** 2); return { text: `√${U.m(n)}`, answer: U.r(a / k), ...Tr.T('Wortel van een decimaal: decimalen halveren', '√(x / 10²ᵏ) = √x / 10ᵏ', `√${a * a} = ${a}, ${k === 10 ? 'één' : 'twee'} decimaal → ${U.m(U.r(a / k))}`) }; }
+      const a = U.ri(11, 30), k = 100; return { text: `√${a * a * k}`, answer: a * 10, ...Tr.T('Nullen in paren uit de wortel', '√(x × 100) = 10 × √x', `√${a * a} = ${a}, × 10 = ${a * 10}`) };
+    },
   },
   labels: { add: 'Optellen', sub: 'Aftrekken', mul: 'Vermenigvuldigen', div: 'Delen', decadd: 'Decimalen + −', decmul: 'Decimalen ×', decdiv: 'Decimalen ÷',
     frac: 'Breuk van getal', fracops: 'Breuken + − × ÷', fracdec: 'Breuk ↔ decimaal', pct: 'Procenten', pctchange: 'Procentuele verandering',
-    sq: 'Kwadraten', sqrt: 'Wortels', pow: 'Machten', neg: 'Negatieve getallen', multi: 'Meerdere bewerkingen', eq: 'Vergelijkingen (x)', units: 'Trader-eenheden (bp, ticks)', tricks: 'Handboek-trucs (gemengd)' },
+    sq: 'Kwadraten', sqrt: 'Wortels', pow: 'Machten', neg: 'Negatieve getallen', multi: 'Meerdere bewerkingen', eq: 'Vergelijkingen (x)', units: 'Trader-eenheden (bp, ticks)', tables: 'Tafels t/m 20', missing: 'Ontbrekend getal (? × 7 = 91)', avg: 'Gemiddelde', scale: 'Machten van 10 (0.03 × 4000)', sqdiff: 'a² − b² en (m−d)(m+d)', pctrev: 'Procenten terugrekenen', money: 'Geld en wisselgeld', roots: 'Wortels en ∛', tricks: 'Handboek-trucs (gemengd)' },
   presets: {
-    optiver: ['add', 'sub', 'mul', 'div', 'decadd', 'decmul', 'decdiv', 'frac', 'fracops', 'pct', 'tricks'],
-    flow: ['add', 'sub', 'mul', 'div', 'decmul', 'decdiv', 'pct', 'pctchange', 'frac', 'tricks'],
-    akuna: ['decmul', 'decdiv', 'decadd', 'pct', 'fracdec', 'mul', 'div'],
+    optiver: ['add', 'sub', 'mul', 'div', 'decadd', 'decmul', 'decdiv', 'frac', 'fracops', 'pct', 'missing', 'scale', 'tables', 'tricks'],
+    flow: ['add', 'sub', 'mul', 'div', 'decmul', 'decdiv', 'pct', 'pctchange', 'pctrev', 'frac', 'avg', 'sqdiff', 'tricks'],
+    akuna: ['decmul', 'decdiv', 'decadd', 'pct', 'fracdec', 'mul', 'div', 'scale', 'money'],
   },
   gen(cats, level) {
     if (cats.includes('tricks') && Math.random() < 1 / cats.length) return Tricks.gen(Object.keys(Tricks.labels).filter(k => !['logs', 'crossFrac', 'eliminate', 'guess'].includes(k)));
@@ -189,7 +308,7 @@ GAMES.push({
   icon: '🧮',
   title: '80 in 8',
   tag: 'Optiver · Flow · Akuna · Maven · Da Vinci',
-  desc: 'Hoofdrekenen onder tijdsdruk: 19 soorten sommen, van optellen tot breuken, procenten, machten, vergelijkingen en bp/ticks.',
+  desc: 'Hoofdrekenen onder tijdsdruk: 28 soorten sommen, van optellen tot breuken, procenten, machten, vergelijkingen en bp/ticks.',
   help: 'Optiver: 80 sommen in 8 minuten, fout = −1. Flow Traders: ±75 in 10 minuten (±60% goed). Maven: ±50 in 5 minuten. Kies een firma-preset of stel zelf je somtypes samen. Decimalen met punt of komma, breuken als 3/8.',
   settings: [
     { key: 'preset', label: 'Preset (een firma-preset overschrijft tijd, aantal, somtypes en strafpunt)', options: [['eigen', 'Eigen keuze'], ['optiver', 'Optiver 80 in 8'], ['flow', 'Flow 75 in 10'], ['maven', 'Maven 50 in 5'], ['akuna', 'Akuna decimalen 7 min']], def: 'eigen' },
@@ -197,7 +316,7 @@ GAMES.push({
     { key: 'count', label: 'Aantal sommen', options: [[0, 'Tot de tijd op is'], [20, '20'], [50, '50'], [75, '75'], [80, '80']], def: 80 },
     { key: 'level', label: 'Niveau', options: [[1, 'Makkelijk'], [2, 'Normaal'], [3, 'Moeilijk'], ['mix', 'Gemengd']], def: 'mix' },
     { key: 'form', label: 'Antwoordvorm', options: [['type', 'Zelf typen'], ['mc', 'Meerkeuze']], def: 'type' },
-    { key: 'cats', label: 'Soorten sommen', multi: true, options: Object.entries(MentalMath.labels), def: ['add', 'sub', 'mul', 'div', 'decmul', 'frac', 'pct', 'tricks'] },
+    { key: 'cats', label: 'Soorten sommen', multi: true, options: Object.entries(MentalMath.labels), def: ['add', 'sub', 'mul', 'div', 'decmul', 'frac', 'pct', 'missing', 'tables', 'scale', 'tricks'] },
     { key: 'neg', label: 'Fout antwoord', options: [[-1, '−1 punt (Optiver)'], [0, '0 punten']], def: -1 },
   ],
   // Preset overschrijft tijd/aantal/somtypes
