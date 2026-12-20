@@ -13,7 +13,9 @@ GAMES.push({
   quiz: s => ({
     totalTime: +s.time, wrong: -1,
     gen: () => U.weighted([
-      [() => MentalMath.gen(Object.keys(MentalMath.labels), 'mix'), 4],
+      [() => MentalMath.gen(Object.keys(MentalMath.labels), 'mix'), 3],
+      [() => Tricks.gen(Object.keys(Tricks.labels)), 2],
+      [() => MMC.gen(Object.keys(MMC.labels)), 1],
       [() => Seq.gen(3, ['int', 'int', 'frac', 'dec', 'letter'], 'any'), 3],
       [() => Prob.gen(Object.keys(Prob.labels)), 2],
       [() => Cmp.gen(0.05), 2],

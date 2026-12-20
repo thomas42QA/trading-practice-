@@ -18,14 +18,33 @@ const Closest = {
     () => { const a = U.ri(111, 999) / 100, b = U.ri(111, 999) / 100, c = U.ri(111, 999) / 100; return { h: `${U.fmt(a)} × ${U.fmt(b)} × ${U.fmt(c)}`, v: a * b * c }; },
     () => { const a = U.ri(2, 9) * 1000 + U.ri(0, 999), b = U.ri(150, 999); return { h: `${a} × ${b}`, v: a * b }; },
   ],
+  // truc per uitdrukking (zelfde volgorde als exprs)
+  tricks: [
+    ['Eén factor omhoog, de ander omlaag afronden', 'a × b ≈ (a + δ)(b − ε): fouten heffen elkaar op'],
+    ['Delen: rond de deler af naar een makkelijk getal', 'a / b ≈ a / (rond b), corrigeer met het % dat je afrondde'],
+    ['Wortel benaderen (Newton)', '√(a² + r) ≈ a + r / 2a'],
+    ['Procenten: opbouwen of omdraaien', 'x% van y = y% van x; 10% + 5% + 1%'],
+    ['Eerst delen wat makkelijk deelt (hergroeperen)', 'a × b / c: kies welke deling rond uitkomt'],
+    ['Volgorde van bewerkingen + afronden', 'eerst ×, dan +; rond de vermenigvuldiging af'],
+    ['Machten: kwadraat van een kwadraat', 'x⁴ = (x²)², x⁵ = x⁴ · x; rond x² af'],
+    ['Breuk → decimaal: noemer afronden', 'a/b ≈ a/(rond b), corrigeer omhoog als je b omhoog afrondde'],
+    ['Rentegroei: Rule of 72 of FOA', '(1 + r)ⁿ ≈ e^(rn); verdubbeling na 72/r% jaar'],
+    ['Verschil van kwadraten', 'a² − b² = (a + b)(a − b)'],
+    ['Wortel van een decimaal', '√x: zoek het dichtstbijzijnde kwadraat, √(a² + r) ≈ a + r/2a'],
+    ['1/x uit de breukentabel', '1/x ≈ 1/(rond x); 1/7 = 0.143, 1/16 = 0.0625, 1/19 ≈ 0.0526'],
+    ['Gewogen gemiddelde', '(w·a + (10 − w)·b)/10 = b + w·(a − b)/10'],
+    ['Korting: vermenigvuldigen met (1 − p)', 'a − p% = a × (1 − p)'],
+    ['Decimalen vermenigvuldigen: eerst grootte-orde', 'rond elk getal af op 1 decimaal, check het eerste cijfer'],
+    ['Groot × groot: grootte-orde en eerste cijfers', 'schrijf als a × 10ᵏ, reken met 2 significante cijfers'],
+  ],
   gen(n) {
-    const e = U.pick(Closest.exprs)();
+    const ei = U.ri(0, Closest.exprs.length - 1), e = Closest.exprs[ei](), tk = Closest.tricks[ei];
     const step = U.pick(Closest.steps || [0.08, 0.1, 0.12, 0.15]);
     const pos = U.ri(0, n - 1); // positie van het juiste antwoord in de oplopende lijst
     const vals = Array.from({ length: n }, (_, i) => U.sig(e.v * (1 + (i - pos) * step) * (i === pos ? 1 + (Math.random() - .5) * 0.02 : 1), 3));
     if (vals.some(v => v <= 0) || new Set(vals).size < n) return null;
     const best = vals.reduce((bi, v, i) => Math.abs(v - e.v) < Math.abs(vals[bi] - e.v) ? i : bi, 0);
-    return { text: e.h + ' ≈ ?', choices: vals.map((v, i) => ({ label: U.fmt(v), correct: i === best })),
+    return { text: e.h + ' ≈ ?', choices: vals.map((v, i) => ({ label: U.fmt(v), correct: i === best })), trick: tk[0], formula: tk[1],
       explain: `${e.h} = ${U.fmt(U.sig(e.v, 5))}` };
   },
 };

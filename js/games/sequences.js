@@ -93,10 +93,47 @@ const Seq = {
       return { terms: t, rule: 'elke term = 2 × vorige + de term daarvoor' }; } },
     { lvl: 3, name: 'n × (n+k)', make(n) {
       const s = U.ri(1, 6), k = U.ri(2, 5); return { terms: Array.from({ length: n }, (_, i) => (i + s) * (i + s + k)), rule: `n × (n + ${k}) voor n = ${s}, ${s + 1}, …` }; } },
+    { lvl: 3, name: 'look-and-say', big: true, make(n) {
+      const t = [U.pick([1, 1, 2, 3])]; const say = x => String(x).replace(/(\d)\1*/g, m => m.length + m[0]);
+      while (t.length < n) t.push(+say(t[t.length - 1]));
+      return { terms: t, rule: 'beschrijf de vorige term hardop (“één 1” → 11, “twee 1’en” → 21 …)' }; } },
     { lvl: 3, name: 'kwadraat − vorige', make(n) {
       const t = [U.ri(1, 4)]; for (let i = 1; i < n; i++) t.push((i + 1) ** 2 - t[i - 1]);
       return { terms: t, rule: 'term = n² − vorige term' }; } },
   ],
+  // Welke stap van het stappenplan (H7) vindt het patroon, en welke formule hoort erbij
+  steps: {
+    'rekenkundig': ['Stap 2: eerste verschillen constant', 'aₙ = a₁ + (n − 1)·d'],
+    'meetkundig': ['Stap 4: verhoudingen constant', 'aₙ = a₁ · rⁿ⁻¹'],
+    'oplopende verschillen': ['Stap 3: tweede verschillen constant ⇒ kwadratisch', 'tweede verschil 2c ⇒ aₙ = c·n² + b·n + a'],
+    'kwadraten/kuben': ['Stap 5: bekende reeks (kwadraten/kuben ± k)', 'n² ± k of n³ ± k; verschillen 1, 3, 5, 7 ⇒ kwadraten'],
+    'fibonacci': ['Stap 8: recursief (som van de vorige twee)', 'Fₙ = Fₙ₋₁ + Fₙ₋₂'],
+    'afwisselend': ['Stap 7: afwisselende bewerkingen (zigzag)', '+a, ×b, +a, ×b … of +a, −b'],
+    'twee reeksen door elkaar': ['Stap 6: interleaving (oneven en even posities apart)', 'splits in posities 1, 3, 5 … en 2, 4, 6 …'],
+    '×a + b': ['Stap 4: verhouding bijna constant ⇒ ×a ± b', 'aₙ = m·aₙ₋₁ + c (bijv. ×2 − 1)'],
+    'priemgetallen': ['Stap 5: bekende reeks (priemgetallen)', '2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31 …'],
+    'driehoeksgetallen': ['Stap 5: bekende reeks (driehoeksgetallen)', 'Tₙ = n(n + 1)/2; n(n+1) = 2, 6, 12, 20, 30'],
+    'meetkundige verschillen': ['Stap 3: verschillen verdubbelen ⇒ 2ⁿ-component', 'verschillen c, cr, cr² …'],
+    'oplopende vermenigvuldiger': ['Stap 4: oplopende verhoudingen ⇒ faculteit-achtig', '×2, ×3, ×4, … (aₙ = n · aₙ₋₁)'],
+    'cijfersom': ['Stap 9: cijferniveau (cijfersom)', 'aₙ = aₙ₋₁ + cijfersom(aₙ₋₁)'],
+    'som vorige drie': ['Stap 8: recursief (som van de vorige drie)', 'aₙ = aₙ₋₁ + aₙ₋₂ + aₙ₋₃'],
+    'n² ± n afwisselend': ['Stap 5 + 7: bekende reeks, afwisselend', 'n² + n en n² − n om en om'],
+    'verschil wisselt van teken': ['Stap 2: eerste verschillen (tekenwissel)', 'verschillen +d, −2d, +3d, −4d …'],
+    '2^n ± k': ['Stap 5: bekende reeks (machten ± k)', '2ⁿ ± 1, 3ⁿ ± k; verschillen verdubbelen'],
+    'verschillen zijn kwadraten': ['Stap 2: eerste verschillen zijn een bekende reeks', 'verschillen 1, 4, 9, 16, 25 …'],
+    'verschillen zijn priemen': ['Stap 2: eerste verschillen zijn een bekende reeks', 'verschillen 2, 3, 5, 7, 11 …'],
+    'afwisselend ×a ×b': ['Stap 7: afwisselende bewerkingen', '×a, ×b, ×a, ×b …'],
+    'drie reeksen door elkaar': ['Stap 6: interleaving met drie reeksen', 'posities 1, 4, 7 … / 2, 5, 8 … / 3, 6, 9 …'],
+    'product van vorige twee': ['Stap 8: recursief (product van de vorige twee)', 'aₙ = aₙ₋₁ · aₙ₋₂'],
+    'faculteit-achtig': ['Stap 4: oplopende verhoudingen ⇒ faculteit', 'n! = 1, 2, 6, 24, 120, 720'],
+    '×2 + vorige': ['Stap 8: recursief', 'aₙ = 2·aₙ₋₁ + aₙ₋₂'],
+    'n × (n+k)': ['Stap 3: tweede verschillen constant (2) ⇒ n(n + k)', 'n(n + k): tweede verschil altijd 2'],
+    'look-and-say': ['Stap 9: cijferniveau (beschrijf de vorige term)', '1 → 11 → 21 → 1211 → 111221 → 312211'],
+    'kwadraat − vorige': ['Stap 8: recursief met een bekende reeks', 'aₙ = n² − aₙ₋₁'],
+    breuk: ['Breukenreeks: teller en noemer apart', 'bekijk tellers en noemers als twee eigen reeksen (of zet om naar decimaal)'],
+    decimaal: ['Decimale reeks: zelfde stappenplan', 'verschillen → verhoudingen → afwisselend; vermenigvuldig eventueel met 10'],
+    letter: ['Letters omzetten naar 1–26', 'A=1, E=5, J=10, O=15, T=20, Z=26; daarna het gewone stappenplan'],
+  },
   // Breukenreeksen: terms als F
   fracPatterns: [
     { lvl: 1, make(n) { const a = U.ri(1, 4), k = U.ri(1, 3); return { terms: Array.from({ length: n }, (_, i) => new F(a + i, a + i + k)), rule: `teller +1, noemer +1 (n/(n+${k}))`, raw: true }; } },
@@ -140,7 +177,7 @@ const Seq = {
     const n = U.ri(5, 7) + 1;
     const kind = U.pick(kinds);
     const fr = x => x instanceof F ? x : null;
-    let shown, ansTxt, q = {}, rule, list;
+    let shown, ansTxt, q = {}, rule, list, pname = '';
     for (let tries = 0; tries < 60; tries++) {
       if (kind === 'letter') {
         const p = U.pick(Seq.letterPatterns.filter(p => p.lvl <= level)); const r = p.make(n);
@@ -157,7 +194,8 @@ const Seq = {
       } else {
         const pool = kind === 'dec' ? Seq.decPatterns : Seq.patterns;
         const p = U.pick(pool.filter(p => p.lvl <= level)); const r = p.make(n);
-        if (!r || r.terms.some(x => !Number.isFinite(x) || Math.abs(x) > 20000)) continue;
+        if (!r || r.terms.some(x => !Number.isFinite(x) || Math.abs(x) > (p.big ? 1e10 : 20000))) continue;
+        pname = p.name || (kind === 'dec' ? 'decimaal' : '');
         const t = r.terms.map(U.r);
         if (kind === 'int' && t.some(x => !Number.isInteger(x))) continue;
         if (kind === 'dec' && t.some(x => Math.abs(x * 1000 - Math.round(x * 1000)) > 1e-6)) continue;
@@ -174,6 +212,12 @@ const Seq = {
     const full = list.map((x, i) => i === idx ? `<b>${show(x)}</b>` : show(x)).join(', ');
     q.text = seqShown.join(', ');
     q.explain = `${rule}: ${full}`;
+    const st = Seq.steps[kind === 'frac' ? 'breuk' : kind === 'letter' ? 'letter' : pname] || Seq.steps.decimaal;
+    q.trick = st[0]; q.formula = st[1];
+    if (kind === 'int' && list.length >= 4 && pname !== 'look-and-say') {
+      const d1 = list.slice(1).map((x, i) => x - list[i]), d2 = d1.slice(1).map((x, i) => x - d1[i]);
+      q.explain += `<br>1e verschillen: ${d1.map(U.m).join(', ')}${pname === 'oplopende verschillen' || pname === 'kwadraten/kuben' ? ` · 2e verschillen: ${d2.map(U.m).join(', ')}` : ''}`;
+    }
     if (kind === 'letter') { q.answerLabel = target; q.check = s => s.trim().toUpperCase() === target; }
     else if (kind === 'frac') { q.ansF = target.f; q.answerLabel = show(target) + (show(target) !== target.f.toString() ? ` (= ${target.f})` : ''); }
     else q.answer = target;
@@ -186,7 +230,7 @@ GAMES.push({
   icon: '🔢',
   title: 'Reeksen',
   tag: 'Optiver NumberLogic · All Options · Maven · Akuna',
-  desc: '35+ soorten patronen met gehele getallen, breuken, decimalen en letters. Het vraagteken kan ook midden in de reeks staan.',
+  desc: '36+ soorten patronen met gehele getallen, breuken, decimalen en letters. Het vraagteken kan ook midden in de reeks staan.',
   help: 'Stappenplan: scan → eerste verschillen → tweede verschillen → verhoudingen → bekende reeksen → interleaving → afwisselende bewerkingen → recursief. Controleer je regel op álle termen.',
   settings: [
     { key: 'mode', label: 'Vorm', options: [['time300', '5 min'], ['time360', '6 min (Maven: ±30)'], ['time600', '10 min'], ['time1500', '25 min (Optiver NumberLogic)'], ['n20', '20 reeksen'], ['free', 'Vrij oefenen']], def: 'time600' },

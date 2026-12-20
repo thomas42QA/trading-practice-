@@ -67,13 +67,15 @@ const Keypad = {
       { text, long?, sub?, answer, tol?, relTol?, check?(str), inputMode?, placeholder?,
         choices?: [{label, correct}], keys?: {toets: index}, answerLabel?, explain?,
         ansF?: F (breuk-antwoord, gelijkwaardige breuk of decimaal telt goed), keypad?: 'num'|'alpha',
-        steps?: [html...], stepMs? (stappen worden één voor één getoond, daarna pas antwoorden) }
+        steps?: [html...], stepMs? (stappen worden één voor één getoond, daarna pas antwoorden),
+        trick?: naam van de truc/methode, formula?: de formule erachter }
+    learn:     true = leermodus: na elke vraag pauze met truc + uitwerking, klok staat stil
     choiceMode: true = numerieke vragen als meerkeuze tonen
   }
 */
 function runQuiz(root, game, cfg, onDone) {
   const right = cfg.right ?? 1, wrong = cfg.wrong ?? -1, skipPts = cfg.skip ?? 0;
-  const st = { score: 0, correct: 0, wrong: 0, skipped: 0, n: 0, log: [], start: Date.now(), qStart: 0, q: null, over: false };
+  const st = { score: 0, correct: 0, wrong: 0, skipped: 0, n: 0, log: [], start: Date.now(), qStart: 0, q: null, over: false, paused: 0 };
 
   root.innerHTML = `
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
@@ -172,22 +174,52 @@ function runQuiz(root, game, cfg, onDone) {
       if (ok) { st.correct++; st.score += right; } else { st.wrong++; st.score += wrong; }
     }
     st.n++;
-    st.log.push({ text: q.text, yours, correct: correctLabel(q), ok, kind: kind || '', explain: q.explain || '', secs });
+    st.log.push({ text: q.text, yours, correct: correctLabel(q), ok, kind: kind || '', explain: q.explain || '', trick: q.trick || '', formula: q.formula || '', secs });
     qBox.classList.remove('flash-good', 'flash-bad'); void qBox.offsetWidth;
     qBox.classList.add(ok ? 'flash-good' : 'flash-bad');
     fb.style.visibility = 'visible';
-    if (ok) { fb.className = 'feedback good'; fb.innerHTML = `✓ Goed (${secs.toFixed(1)} s)`; }
-    else {
-      fb.className = 'feedback bad';
-      fb.innerHTML = `✗ ${kind === 'skip' ? 'Overgeslagen' : kind === 'timeout' ? 'Tijd op' : 'Fout: ' + yours}. Juist: <b>${correctLabel(q)}</b>` +
-        (q.explain ? `<br><span class="muted">${q.explain}</span>` : '');
-    }
+    const head = ok ? `✓ Goed (${secs.toFixed(1)} s)` :
+      `✗ ${kind === 'skip' ? 'Overgeslagen' : kind === 'timeout' ? 'Tijd op' : 'Fout: ' + yours}. Juist: <b>${correctLabel(q)}</b>`;
+    fb.className = 'feedback ' + (ok ? 'good' : 'bad');
+    const prevQ = cfg.learn ? '' : `<span class="muted prevq"> · vorige vraag: ${String(q.text || '').replace(/<(?!\/?su[bp]>)[^>]+>/g, '').slice(0, 90)}${q.steps ? 'rekenketting' : ''}</span>`;
+    fb.innerHTML = head + prevQ + trickHtml(q);
     hud();
+    if (cfg.learn) return pause(q, given, kind);
     next();
   }
 
+  // Leermodus: laat de vraag met het juiste antwoord staan, klok stil, verder met Enter of de knop.
+  function pause(q, given) {
+    st.pausedAt = Date.now();
+    qBox.querySelectorAll('.choice').forEach((b, i) => {
+      b.disabled = true;
+      if (q.choices[i].correct) b.classList.add('right');
+      else if (i === given) b.classList.add('wrongpick');
+    });
+    const inp = qBox.querySelector('#ans'); if (inp) { inp.disabled = true; }
+    const kp = qBox.querySelector('.keypad'); if (kp) kp.remove();
+    const tx = qBox.querySelector('.qtext'); if (q.steps && tx) tx.innerHTML = q.explain ? '= ' + correctLabel(q) : '';
+    fb.insertAdjacentHTML('beforeend', `<div class="row" style="margin-top:10px"><button class="btn small" id="nextBtn">Volgende ▶</button><span class="muted">of Enter / spatie</span></div>`);
+    const go = () => {
+      if (!st.pausedAt || st.over) return;
+      st.paused += Date.now() - st.pausedAt; st.pausedAt = 0;
+      document.removeEventListener('keydown', onPauseKey);
+      next();
+    };
+    function onPauseKey(e) {
+      if (e.repeat) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+    }
+    st.unpause = () => document.removeEventListener('keydown', onPauseKey);
+    // pas na deze toetsaanslag luisteren, anders telt de Enter van het antwoord ook als "volgende"
+    setTimeout(() => { if (st.pausedAt) document.addEventListener('keydown', onPauseKey); }, 0);
+    fb.querySelector('#nextBtn').onclick = go;
+    fb.scrollIntoView({ block: 'nearest' });
+  }
+
   function tick() {
-    const el = (Date.now() - st.start) / 1000;
+    if (st.pausedAt) return;
+    const el = (Date.now() - st.start - st.paused) / 1000;
     const tb = $('#hTime');
     if (cfg.totalTime) {
       const left = Math.max(0, cfg.totalTime - el);
@@ -213,12 +245,12 @@ function runQuiz(root, game, cfg, onDone) {
   function end() {
     if (st.over) return; st.over = true;
     cleanup();
-    const seconds = Math.round((Date.now() - st.start) / 1000);
+    const seconds = Math.round((Date.now() - st.start - st.paused - (st.pausedAt ? Date.now() - st.pausedAt : 0)) / 1000);
     onDone({ score: st.score, correct: st.correct, wrong: st.wrong, skipped: st.skipped, total: st.n, seconds }, st.log);
   }
-  function cleanup() { clearInterval(timer); clearTimeout(st.stepT); document.removeEventListener('keydown', onKey); }
+  function cleanup() { clearInterval(timer); clearTimeout(st.stepT); document.removeEventListener('keydown', onKey); if (st.unpause) st.unpause(); }
 
-  $('#skipBtn').onclick = () => answer(null, 'skip');
+  $('#skipBtn').onclick = () => { if (!st.pausedAt) answer(null, 'skip'); };
   $('#stopBtn').onclick = () => end();
   document.addEventListener('keydown', onKey);
   const timer = setInterval(tick, 200);
@@ -231,4 +263,12 @@ function makeChoices(correctLabel, wrongLabels, n = 4) {
   const seen = new Set([correctLabel]); const wrongs = [];
   for (const w of wrongLabels) { if (!seen.has(w)) { seen.add(w); wrongs.push(w); } if (wrongs.length >= n - 1) break; }
   return U.shuffle([{ label: correctLabel, correct: true }, ...wrongs.map(l => ({ label: l, correct: false }))]);
+}
+
+// Truc + uitwerking als HTML (feedback na een vraag)
+function trickHtml(q) {
+  let h = '';
+  if (q.trick) h += `<div class="trick">💡 <b>Truc: ${q.trick}</b>${q.formula ? ` <span class="formula">${q.formula}</span>` : ''}</div>`;
+  if (q.explain) h += `<div class="explain">${q.trick ? 'Uitwerking: ' : ''}${q.explain}</div>`;
+  return h;
 }
